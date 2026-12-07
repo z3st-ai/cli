@@ -1,0 +1,21 @@
+{
+  "name": "@zest/providers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest model providers: chat-model and design-generator interfaces, capability declarations, and adapters (Juice-1, Anthropic, OpenAI-compatible, Gemini).",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@zest/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

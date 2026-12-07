@@ -1,0 +1,44 @@
+{
+  "name": "zest-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Zest: the design-native agent harness.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/z3st-ai/cli.git"
+  },
+  "homepage": "https://github.com/z3st-ai/cli#readme",
+  "bugs": {
+    "url": "https://github.com/z3st-ai/cli/issues"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:english": "node scripts/check-english.mjs",
+    "check": "pnpm run typecheck && pnpm run check:boundaries && pnpm run check:english && pnpm run test",
+    "zest": "node apps/cli/dist/bin.js",
+    "docs:commands": "node scripts/docs-commands.mjs",
+    "release:bundle": "node scripts/release/bundle.mjs",
+    "release:pack": "node scripts/release/bundle.mjs && cd release/npm && npm pack --pack-destination ..",
+    "release:smoke": "node scripts/release/smoke.mjs",
+    "release:sea": "node scripts/release/sea.mjs",
+    "release:manifests": "node scripts/release/manifests.mjs",
+    "clean": "node scripts/clean.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^22.19.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/config"
+    },
+    {
+      "path": "packages/providers"
+    },
+    {
+      "path": "packages/workspace"
+    },
+    {
+      "path": "packages/permissions"
+    },
+    {
+      "path": "packages/sessions"
+    },
+    {
+      "path": "packages/renderer"
+    },
+    {
+      "path": "packages/vision"
+    },
+    {
+      "path": "packages/design"
+    },
+    {
+      "path": "packages/tools"
+    },
+    {
+      "path": "packages/agent"
+    },
+    {
+      "path": "packages/mcp"
+    },
+    {
+      "path": "packages/tui"
+    },
+    {
+      "path": "apps/cli"
+    }
+  ]
+}

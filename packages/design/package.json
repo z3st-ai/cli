@@ -1,0 +1,27 @@
+{
+  "name": "@zest/design",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest design intelligence: design-token extraction, design guidance, briefs, acceptance criteria, and the design pipeline.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@babel/parser": "^8.1.5",
+    "@zest/core": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "@zest/providers": "workspace:*",
+    "@zest/renderer": "workspace:*",
+    "@zest/vision": "workspace:*",
+    "@zest/workspace": "workspace:*"
+  }
+}

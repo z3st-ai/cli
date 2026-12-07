@@ -1,0 +1,31 @@
+{
+  "name": "@zest/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest agent runtime: orchestrator, context manager, compaction, budgets, runtime events, and the session recorder for the design pipeline.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@zest/config": "workspace:*",
+    "@zest/core": "workspace:*",
+    "@zest/design": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "@zest/providers": "workspace:*",
+    "@zest/sessions": "workspace:*",
+    "@zest/tools": "workspace:*",
+    "@zest/workspace": "workspace:*"
+  },
+  "devDependencies": {
+    "zod": "^4.6.7"
+  }
+}

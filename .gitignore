@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+# Zest's own per-project state when Zest is run inside this repository
+/.zest/
+# Local environment files may hold credentials
+.env
+.env.*
+# Release builds (scripts/release)
+/release/
+# Local editor state (JetBrains)
+/.idea/

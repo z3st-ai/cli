@@ -1,0 +1,21 @@
+{
+  "name": "@zest/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest configuration: schema, layered loading with provenance, workspace trust, credentials.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.2",
+    "@zest/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

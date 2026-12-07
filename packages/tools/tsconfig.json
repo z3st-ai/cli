@@ -1,0 +1,34 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../permissions"
+    },
+    {
+      "path": "../workspace"
+    },
+    {
+      "path": "../design"
+    },
+    {
+      "path": "../renderer"
+    },
+    {
+      "path": "../vision"
+    },
+    {
+      "path": "../providers"
+    }
+  ]
+}

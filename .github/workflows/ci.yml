@@ -1,0 +1,51 @@
+# Builds, type-checks, checks the layering and English-only text, and runs the
+# tests on Windows, macOS (Apple silicon and Intel) and Linux, on every
+# supported Node.js line. Each job then builds the npm package, installs it
+# globally in a clean environment and runs it; on Node 26 it also builds the
+# standalone executable and runs that.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+        node: [22, 24, 26]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install pnpm (the version in package.json)
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      - run: pnpm install --frozen-lockfile
+      - name: pnpm check (build, type check, boundaries, English, tests)
+        run: pnpm check
+      - name: npm package builds, installs and runs
+        run: |
+          node scripts/release/bundle.mjs
+          (cd release/npm && npm pack --pack-destination ..)
+          node scripts/release/smoke.mjs release/z3st-ai-cli-*.tgz
+      - name: Standalone executable builds and runs
+        if: matrix.node == 26
+        run: |
+          node scripts/release/sea.mjs --skip-archive
+          node scripts/release/smoke.mjs --exe release/sea/zest-*-*-*

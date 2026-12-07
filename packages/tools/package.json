@@ -1,0 +1,28 @@
+{
+  "name": "@zest/tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest built-in tools with typed schemas, and the tool execution engine.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@zest/core": "workspace:*",
+    "@zest/design": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "@zest/providers": "workspace:*",
+    "@zest/renderer": "workspace:*",
+    "@zest/vision": "workspace:*",
+    "@zest/workspace": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

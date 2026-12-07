@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../config" },
+    { "path": "../providers" },
+    { "path": "../permissions" },
+    { "path": "../sessions" },
+    { "path": "../workspace" },
+    { "path": "../design" },
+    { "path": "../tools" }
+  ]
+}

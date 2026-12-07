@@ -1,0 +1,19 @@
+{
+  "name": "@zest/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest core: conversation types, events, errors, logging, retry, filesystem and platform abstractions.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

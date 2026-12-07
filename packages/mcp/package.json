@@ -1,0 +1,34 @@
+{
+  "name": "@zest/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest MCP client (external tools behind the permission manager) and server (Zest's design capabilities for other agents).",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@zest/core": "workspace:*",
+    "@zest/design": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "@zest/providers": "workspace:*",
+    "@zest/renderer": "workspace:*",
+    "@zest/tools": "workspace:*",
+    "@zest/vision": "workspace:*",
+    "@zest/workspace": "workspace:*",
+    "cross-spawn": "^7.0.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cross-spawn": "^6.0.6"
+  }
+}

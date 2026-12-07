@@ -1,0 +1,67 @@
+{
+  "name": "@z3st-ai/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest: the open, design-native agent harness for the terminal. Generates, renders, evaluates and refines frontend designs in your project, with any model.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "z3st-ai",
+  "homepage": "https://github.com/z3st-ai/cli#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/z3st-ai/cli.git",
+    "directory": "apps/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/z3st-ai/cli/issues"
+  },
+  "keywords": [
+    "cli",
+    "agent",
+    "design",
+    "frontend",
+    "ui",
+    "ai",
+    "llm",
+    "coding-agent"
+  ],
+  "bin": {
+    "zest": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@zest/agent": "workspace:*",
+    "@zest/config": "workspace:*",
+    "@zest/core": "workspace:*",
+    "@zest/design": "workspace:*",
+    "@zest/mcp": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "@zest/providers": "workspace:*",
+    "@zest/renderer": "workspace:*",
+    "@zest/sessions": "workspace:*",
+    "@zest/tools": "workspace:*",
+    "@zest/tui": "workspace:*",
+    "@zest/workspace": "workspace:*",
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0",
+    "react": "^19.3.1"
+  }
+}

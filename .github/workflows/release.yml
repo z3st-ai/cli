@@ -1,0 +1,107 @@
+# Publishes a release when a version tag (v1.2.3) is pushed:
+#   1. the npm package @z3st-ai/cli, with provenance, through npm trusted
+#      publishing (configure it on npmjs.com for this workflow file and the
+#      "npm" environment; a first publish of a new package may need an
+#      NPM_TOKEN secret instead);
+#   2. standalone executables for six platforms, each smoke-tested;
+#   3. a GitHub release with every archive, SHA256SUMS, and the generated
+#      Homebrew, Scoop and WinGet manifests (to copy into z3st-ai/homebrew-tap,
+#      z3st-ai/scoop-bucket and winget-pkgs).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  npm-package:
+    name: npm package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: The tag names the package version
+        run: test "v$(node -p "require('./apps/cli/package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Bundle, pack and smoke-test
+        run: |
+          node scripts/release/bundle.mjs
+          (cd release/npm && npm pack --pack-destination ..)
+          node scripts/release/smoke.mjs release/z3st-ai-cli-*.tgz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-package
+          path: release/z3st-ai-cli-*.tgz
+          if-no-files-found: error
+
+  executables:
+    name: executable · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # linux-x64, linux-arm64, macos-arm64, macos-x64, windows-x64, windows-arm64
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Build the executable and its archive
+        run: node scripts/release/sea.mjs
+      - name: Smoke-test the executable
+        run: node scripts/release/smoke.mjs --exe "$(ls -d release/sea/zest-*-*-* | grep -v -e '\.zip$' -e '\.tar\.gz$')"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: executable-${{ matrix.os }}
+          path: |
+            release/sea/*.tar.gz
+            release/sea/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: [npm-package, executables]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 or later (trusted publishing)
+        run: npm install --global npm@^11.5.1
+      - uses: actions/download-artifact@v6
+        with:
+          path: release/dist
+          merge-multiple: true
+      - name: SHA256SUMS and package-manager manifests
+        run: |
+          node scripts/release/manifests.mjs --dist release/dist --out release/manifests
+          tar -czf "release/dist/zest-${GITHUB_REF_NAME#v}-manifests.tar.gz" -C release manifests
+      - name: Publish to npm
+        run: npm publish "release/dist/z3st-ai-cli-${GITHUB_REF_NAME#v}.tgz" --access public
+        env:
+          # Only needed until trusted publishing is configured for the package.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Zest ${GITHUB_REF_NAME#v}" --generate-notes release/dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}

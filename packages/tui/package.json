@@ -1,0 +1,30 @@
+{
+  "name": "@zest/tui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zest's interactive terminal interface (Ink + React): renders runtime events, holds no business logic.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "zest-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@zest/agent": "workspace:*",
+    "@zest/core": "workspace:*",
+    "@zest/permissions": "workspace:*",
+    "ink": "^8.0.0",
+    "marked": "^18.4.0",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0"
+  }
+}
