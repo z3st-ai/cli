@@ -35,7 +35,7 @@ jobs:
           node scripts/release/bundle.mjs
           (cd release/npm && npm pack --pack-destination ..)
           node scripts/release/smoke.mjs release/z3st-ai-cli-*.tgz
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-package
           path: release/z3st-ai-cli-*.tgz
@@ -64,7 +64,7 @@ jobs:
         run: node scripts/release/sea.mjs
       - name: Smoke-test the executable
         run: node scripts/release/smoke.mjs --exe "$(ls -d release/sea/zest-*-*-* | grep -v -e '\.zip$' -e '\.tar\.gz$')"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: executable-${{ matrix.os }}
           path: |
