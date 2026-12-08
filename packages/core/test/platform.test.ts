@@ -118,7 +118,10 @@ describe('resolveShell', () => {
 
   it('builds UTF-8 invocations for PowerShell and cmd', () => {
     const ps = shellInvocation({ kind: 'pwsh', path: 'pwsh.exe', displayName: 'pwsh' }, 'Get-ChildItem');
-    expect(ps.args.at(-1)).toMatch(/OutputEncoding.*Get-ChildItem$/);
+    const script = ps.args.at(-1)!.split('\n');
+    expect(script[0]).toMatch(/OutputEncoding/);
+    expect(script[1]).toBe('Get-ChildItem');
+    expect(script[2]).toMatch(/exit \$global:LASTEXITCODE/);
     const cmd = shellInvocation({ kind: 'cmd', path: 'cmd.exe', displayName: 'cmd' }, 'dir');
     expect(cmd.args).toEqual(['/d', '/s', '/c', '"chcp 65001 >nul & dir"']);
     expect(cmd.windowsVerbatimArguments).toBe(true);
@@ -181,11 +184,17 @@ describe('writeFileAtomic', () => {
       while (!stop) {
         const text = await readFile(file, 'utf8');
         seen.add(`${text[0]}:${text.length}`);
+        // Windows cannot replace a file while it is open, so writeFileAtomic
+        // retries; a reader that never lets go would starve it.
+        if (process.platform === 'win32') await new Promise((r) => setTimeout(r, 5));
       }
     })();
-    for (const v of versions) await writeFileAtomic(file, v);
-    stop = true;
-    await reader;
+    try {
+      for (const v of versions) await writeFileAtomic(file, v);
+    } finally {
+      stop = true;
+      await reader;
+    }
     for (const entry of seen) expect(entry).toMatch(/^[ABCD]:524288$/);
   });
 

@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process';
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { ReadBuffer, serializeMessage } from '@modelcontextprotocol/sdk/shared/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';

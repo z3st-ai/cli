@@ -65,6 +65,20 @@ export function resolveShell(
   return { kind: 'posix', path: '/bin/sh', displayName: 'sh' };
 }
 
+/**
+ * PowerShell's -Command exits 1 for any failure, so a program's own exit code
+ * would be lost. The script ends by exiting with the code of the last program
+ * when the last command failed. The command is on its own lines, so a trailing
+ * comment in it cannot swallow what follows.
+ */
+function powershellScript(command: string): string {
+  return [
+    '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; $global:LASTEXITCODE = 0',
+    command,
+    'if (-not $?) { if ($global:LASTEXITCODE) { exit $global:LASTEXITCODE } else { exit 1 } }',
+  ].join('\n');
+}
+
 function isShellKind(value: string): value is ShellKind {
   return value === 'pwsh' || value === 'powershell' || value === 'cmd' || value === 'posix';
 }
@@ -94,7 +108,7 @@ export function shellInvocation(shell: ShellInfo, command: string): ShellInvocat
           '-ExecutionPolicy',
           'Bypass',
           '-Command',
-          `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; ${command}`,
+          powershellScript(command),
         ],
         windowsVerbatimArguments: false,
       };

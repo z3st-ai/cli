@@ -345,6 +345,20 @@ export interface BrowserManagerOptions {
   navigationTimeoutMs?: number;
 }
 
+/**
+ * The last lines the browser printed before it exited, from Playwright's
+ * launch error: they usually say why it would not start.
+ */
+export function browserOutput(message: string, lines = 4): string {
+  const out: string[] = [];
+  for (const line of message.split('\n')) {
+    const m = /^\[pid=\d+\](?!\[out\])(?:\[err\])?\s?(.*)$/.exec(line.trim());
+    const text = m?.[1]?.trim();
+    if (text) out.push(text.length > 300 ? `${text.slice(0, 300)}…` : text);
+  }
+  return out.slice(-lines).join(' | ');
+}
+
 /** Launches the browser on first use and owns the current render session. */
 export class BrowserManager {
   readonly #options: BrowserManagerOptions;
@@ -363,7 +377,9 @@ export class BrowserManager {
         const browser = await chromium.launch({ executablePath: resolved.executablePath, headless: this.#options.headless ?? true });
         return { browser, resolved };
       } catch (error) {
-        throw new ZestError('browser_unavailable', `Could not start the browser at ${resolved.executablePath}: ${(error as Error).message.split('\n')[0]}`, {
+        const message = (error as Error).message;
+        const output = browserOutput(message);
+        throw new ZestError('browser_unavailable', `Could not start the browser at ${resolved.executablePath}: ${message.split('\n')[0]}${output ? `\nBrowser output: ${output}` : ''}`, {
           cause: error,
           hint: 'Set renderer.executablePath to a working Chrome, Edge or Chromium, or run `npx playwright install chromium`.',
         });

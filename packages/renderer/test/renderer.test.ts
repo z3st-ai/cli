@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { currentPlatformContext, isAlive, resolveShell, sleep } from '@zest/core';
 import {
   BrowserManager,
+  browserOutput,
   compareRuntimeFindings,
   detectServerUrl,
   resolveBrowser,
@@ -247,4 +248,23 @@ const s = http.createServer((q, r) => r.end('ok')).listen(0, '127.0.0.1', () => 
       startDevServer({ command: 'node -e "console.error(\'port in use\'); process.exit(1)"', cwd: tmpdir(), env: process.env, shell: resolveShell(ctx), startTimeoutMs: 10_000 }),
     ).rejects.toMatchObject({ code: 'tool_failed', hint: expect.stringContaining('port in use') });
   }, 20_000);
+});
+
+describe('browser launch errors', () => {
+  it('keeps the last lines the browser printed, not its normal output', () => {
+    const message = [
+      'browserType.launch: Target page, context or browser has been closed',
+      'Browser logs:',
+      '',
+      '<launching> C:\\chrome.exe --headless',
+      '<launched> pid=812',
+      '[pid=812][out] DevTools listening',
+      '[pid=812][err] [0101/000000.000:ERROR:main.cc(10)] Cannot create the profile directory',
+      '[pid=812] <process did exit: exitCode=21, signal=null>',
+      'Call log:',
+      '  - <launching> C:\\chrome.exe',
+    ].join('\n');
+    expect(browserOutput(message)).toBe('[0101/000000.000:ERROR:main.cc(10)] Cannot create the profile directory | <process did exit: exitCode=21, signal=null>');
+    expect(browserOutput('browserType.launch: failed')).toBe('');
+  });
 });

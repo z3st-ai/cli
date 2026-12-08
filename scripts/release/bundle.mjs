@@ -35,7 +35,9 @@ for (const file of manifests) {
   }
 }
 
-const builtins = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`)]);
+// Some built-ins (node:sea, node:test, node:sqlite) exist only with the node:
+// prefix, and older Node lines leave them out of builtinModules.
+const isBuiltin = (spec) => spec.startsWith('node:') || builtinModules.includes(spec);
 const packageOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 
 await rm(out, { recursive: true, force: true });
@@ -67,7 +69,7 @@ if (bundledThirdParty.length) throw new Error(`The npm bundle contains third-par
 const used = new Set();
 for (const output of Object.values(result.metafile.outputs)) {
   for (const imp of output.imports) {
-    if (!imp.external || builtins.has(imp.path)) continue;
+    if (!imp.external || isBuiltin(imp.path)) continue;
     used.add(packageOf(imp.path));
   }
 }

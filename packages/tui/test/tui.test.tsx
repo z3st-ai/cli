@@ -1,6 +1,6 @@
 import { Box } from 'ink';
 import { render } from 'ink-testing-library';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RuntimeEvent } from '@zest/agent';
 import type { UserAnswer } from '@zest/permissions';
 import {
@@ -383,12 +383,32 @@ class ScriptedController implements TuiController {
     this.closed = true;
   }
 }
+interface App {
+  stdin: { write(s: string): void };
+  lastFrame(): string | undefined;
+  frames: string[];
+}
 
-async function type(stdin: { write(s: string): void }, text: string): Promise<void> {
+// Rendering is asynchronous and CI machines vary a lot in speed, so the
+// session tests wait for what they expect instead of pausing a fixed time.
+const until = (check: () => void): Promise<unknown> => vi.waitFor(check, { timeout: 10_000, interval: 10 });
+const last = (app: App): string => strip(app.lastFrame());
+const all = (app: App): string => strip(app.frames.join('\n'));
+/** The prompt line: the transcript above it echoes earlier requests the same way. */
+const input = (app: App): string => last(app).split('\n').filter((l) => l.startsWith('› ')).at(-1) ?? '';
+
+/** Types text a key at a time, then waits until the input shows it. */
+async function type(app: App, text: string): Promise<void> {
   for (const ch of text) {
-    stdin.write(ch);
+    app.stdin.write(ch);
     await tick(2);
   }
+  await until(() => expect(last(app)).toContain(text));
+}
+
+/** Waits for the first frame, then a moment for the input handler to attach. */
+async function started(app: App): Promise<void> {
+  await until(() => expect(last(app)).toContain('/ commands'));
   await tick(20);
 }
 
@@ -397,138 +417,130 @@ describe('a scripted session', () => {
     const controller = new ScriptedController();
     let exited = false;
     const app = render(<ZestApp controller={controller} theme={plain} history={['earlier request']} width={100} onExit={() => (exited = true)} />);
-    await tick(50);
-    expect(strip(app.lastFrame())).toContain('Describe what you want to design...');
+    await started(app);
+    expect(last(app)).toContain('Describe what you want to design...');
 
-    await type(app.stdin, 'Give the hero more room');
+    await type(app, 'Give the hero more room');
     app.stdin.write(KEYS.enter);
-    await tick(80);
-    let frame = strip(app.lastFrame());
-    expect(frame).toContain('! Permission  write_file');
-    expect(frame).toContain('Allow for this session (a)');
+    await until(() => {
+      expect(last(app)).toContain('! Permission  write_file');
+      expect(last(app)).toContain('Allow for this session (a)');
+    });
     app.stdin.write('a');
-    await tick(80);
-    frame = strip(app.frames.join('\n'));
+    await until(() => expect(all(app)).toMatch(/── Done · .* · 550 tokens/));
+    const frame = all(app);
     expect(controller.answers).toEqual(['allow_session']);
     expect(frame).toContain('› Give the hero more room');
     expect(frame).toContain('Allowed for this session: Write src/hero.css');
     expect(frame).toContain('✓ write_file  src/hero.css  3ms');
     expect(frame).toContain('Done');
     expect(frame).toContain('The hero has more room.');
-    expect(frame).toMatch(/── Done · .* · 550 tokens/);
-    expect(controller.historyAdded).toEqual(['Give the hero more room']);
+    await until(() => expect(controller.historyAdded).toEqual(['Give the hero more room']));
 
     // Ctrl+O shows the full output of the last request.
     app.stdin.write(KEYS.ctrlO);
-    await tick(50);
-    expect(strip(app.frames.join('\n'))).toContain('Full output of the last request:');
+    await until(() => expect(all(app)).toContain('Full output of the last request:'));
 
     // A slash command through autocomplete: "/st" + Enter completes and runs /status.
-    await type(app.stdin, '/st');
-    expect(strip(app.lastFrame())).toMatch(/\/status\s+show the status/);
+    await type(app, '/st');
+    await until(() => expect(last(app)).toMatch(/\/status\s+show the status/));
     app.stdin.write(KEYS.enter);
-    await tick(80);
-    expect(controller.commandsRun).toEqual([['status', '']]);
-    expect(strip(app.frames.join('\n'))).toContain('status: all good (no args)');
+    await until(() => {
+      expect(controller.commandsRun).toEqual([['status', '']]);
+      expect(all(app)).toContain('status: all good (no args)');
+    });
 
     // Argument completion with Tab.
-    await type(app.stdin, '/mode pi');
+    await type(app, '/mode pi');
     app.stdin.write(KEYS.tab);
-    await tick(40);
-    expect(strip(app.lastFrame())).toContain('› /mode pipeline');
+    await until(() => expect(last(app)).toContain('› /mode pipeline'));
     app.stdin.write(KEYS.enter);
-    await tick(80);
-    expect(controller.commandsRun[1]).toEqual(['mode', 'pipeline']);
+    await until(() => expect(controller.commandsRun[1]).toEqual(['mode', 'pipeline']));
 
     // Unknown commands are not sent anywhere.
-    await type(app.stdin, '/nope');
+    await type(app, '/nope');
     app.stdin.write(KEYS.esc);
     await tick(20);
     app.stdin.write(KEYS.enter);
-    await tick(50);
-    expect(strip(app.frames.join('\n'))).toContain('There is no command /nope.');
+    await until(() => expect(all(app)).toContain('There is no command /nope.'));
 
     // /help lists commands and keys.
-    await type(app.stdin, '/help');
+    await type(app, '/help');
     app.stdin.write(KEYS.esc);
     await tick(20);
     app.stdin.write(KEYS.enter);
-    await tick(60);
-    frame = strip(app.frames.join('\n'));
-    expect(frame).toContain('/mode [mode]');
-    expect(frame).toContain('ctrl+o');
+    await until(() => {
+      expect(all(app)).toContain('/mode [mode]');
+      expect(all(app)).toContain('ctrl+o');
+    });
 
     // History: Up brings back the last entry.
     app.stdin.write(KEYS.up);
-    await tick(40);
-    expect(strip(app.lastFrame())).toContain('› /help');
+    await until(() => expect(last(app)).toContain('› /help'));
 
     // Ctrl+C clears the input; twice on an empty input quits.
     app.stdin.write(KEYS.ctrlC);
-    await tick(30);
+    await until(() => expect(input(app)).not.toContain('/help'));
     app.stdin.write(KEYS.ctrlC);
-    await tick(30);
-    expect(strip(app.lastFrame())).toContain('Press ctrl+c again to quit.');
+    await until(() => expect(last(app)).toContain('Press ctrl+c again to quit.'));
     app.stdin.write(KEYS.ctrlC);
-    await tick(60);
-    expect(controller.closed).toBe(true);
-    expect(exited).toBe(true);
+    await until(() => {
+      expect(controller.closed).toBe(true);
+      expect(exited).toBe(true);
+    });
     app.unmount();
   });
 
   it('takes multiline input and interrupts a running request with Esc', async () => {
     const controller = new ScriptedController();
     const app = render(<ZestApp controller={controller} theme={plain} width={80} />);
-    await tick(40);
-    await type(app.stdin, 'first');
+    await started(app);
+    await type(app, 'first');
     app.stdin.write(KEYS.ctrlJ);
     await tick(20);
-    await type(app.stdin, 'second\\');
+    await type(app, 'second\\');
     app.stdin.write(KEYS.enter);
-    await tick(20);
-    await type(app.stdin, 'third');
-    let frame = strip(app.lastFrame());
+    // A backslash before Enter continues the input on a new line.
+    await until(() => expect(last(app)).not.toContain('second\\'));
+    await type(app, 'third');
+    const frame = last(app);
     expect(frame).toContain('› first');
     expect(frame).toContain('  second');
     expect(frame).toContain('  third');
     // Backspace works across the line break.
     for (let i = 0; i < 6; i++) app.stdin.write(KEYS.backspace);
-    await tick(30);
-    expect(strip(app.lastFrame())).not.toContain('third');
+    await until(() => expect(last(app)).not.toContain('third'));
     app.stdin.write(KEYS.ctrlC);
-    await tick(20);
+    await until(() => expect(input(app)).not.toContain('first'));
 
-    await type(app.stdin, 'wait');
+    await type(app, 'wait');
     app.stdin.write(KEYS.enter);
-    await tick(60);
-    expect(strip(app.lastFrame())).toContain('esc to interrupt');
+    await until(() => expect(last(app)).toContain('esc to interrupt'));
     // Typing Enter while running does not start a second request.
     app.stdin.write(KEYS.enter);
     await tick(30);
     app.stdin.write(KEYS.esc);
-    await tick(80);
-    expect(controller.aborted).toBe(true);
+    await until(() => {
+      expect(controller.aborted).toBe(true);
+      expect(all(app)).toContain('── cancelled');
+      expect(last(app)).toContain('/ commands');
+    });
     expect(controller.submitted).toEqual(['wait']);
-    frame = strip(app.frames.join('\n'));
-    expect(frame).toContain('── cancelled');
-    expect(strip(app.lastFrame())).toContain('/ commands');
     app.unmount();
   });
 
   it('denies a permission with Esc and with ASCII glyphs on a limited terminal', async () => {
     const controller = new ScriptedController();
     const app = render(<ZestApp controller={controller} theme={ascii} width={60} />);
-    await tick(40);
-    await type(app.stdin, 'go');
+    await started(app);
+    await type(app, 'go');
     app.stdin.write(KEYS.enter);
-    await tick(60);
-    expect(strip(app.lastFrame())).toContain('! Permission');
+    await until(() => expect(last(app)).toContain('! Permission'));
     app.stdin.write(KEYS.esc);
-    await tick(60);
+    await until(() => expect(all(app)).toContain('! write_file  src/hero.css  3ms  denied'));
     expect(controller.answers).toEqual(['deny']);
-    const frame = strip(app.frames.join('\n'));
+    const frame = all(app);
     expect(frame).toContain('Denied: Write src/hero.css');
-    expect(frame).toContain('! write_file  src/hero.css  3ms  denied');
     expect(frame).not.toMatch(/[✓✗›•│─]/);
     app.unmount();
   });
