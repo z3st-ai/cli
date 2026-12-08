@@ -72,7 +72,12 @@ beforeAll(async () => {
   await mkdir(path.join(project, '.git'), { recursive: true });
   fixture = await startJuiceFixture({ pendingPolls: 0, processingPolls: 1 });
   const keep = ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL', 'ComSpec', 'APPDATA', 'LOCALAPPDATA', 'PROGRAMFILES', 'ProgramFiles(x86)', 'SHELL'];
+  // Chrome on Windows needs more of the system environment than this to start.
+  if (process.platform === 'win32') {
+    keep.push('windir', 'SystemDrive', 'ProgramData', 'ProgramW6432', 'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432', 'ALLUSERSPROFILE', 'PUBLIC', 'COMPUTERNAME', 'USERNAME', 'USERDOMAIN', 'OS', 'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS');
+  }
   env = Object.fromEntries(keep.filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
+  await mkdir(path.join(base, 'home'), { recursive: true });
   Object.assign(env, {
     HOME: path.join(base, 'home'),
     USERPROFILE: path.join(base, 'home'),
@@ -134,7 +139,8 @@ describe('the built CLI', () => {
     expect(out.checks.find((c) => c.id === 'live:juice/juice-1')).toMatchObject({ status: 'ok' });
     if (browser) expect(out.checks.find((c) => c.id === 'browser-launch')?.status).toBe('ok');
     expect(fixture.jobs.size).toBe(before);
-  });
+    // Starting the browser for the first time on a CI machine can take a while.
+  }, 90_000);
 
   it('config --explain shows where each value comes from', async () => {
     const r = await zest(['--max-refinements', '1', 'config', '--explain'], { env: { ZEST_MAX_ITERATIONS: '7' } });
@@ -207,7 +213,9 @@ describe('the built CLI', () => {
     150_000,
   );
 
-  it.runIf(browser)(
+  // On Windows, child.kill('SIGINT') ends the process at once rather than
+  // sending Ctrl+C, so the two SIGINT tests run elsewhere only.
+  it.runIf(browser && process.platform !== 'win32')(
     'preview prints the URL first, serves the project, and stops on SIGINT',
     async () => {
       const child = spawn(process.execPath, [bin, 'preview', 'broken', '--json'], { cwd: project, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -231,7 +239,7 @@ describe('the built CLI', () => {
     60_000,
   );
 
-  it('Ctrl+C during a generation exits 130 and cancels the job on the server', async () => {
+  it.skipIf(process.platform === 'win32')('Ctrl+C during a generation exits 130 and cancels the job on the server', async () => {
     const slow = await startJuiceFixture({ pendingPolls: 10_000 });
     try {
       const child = spawn(process.execPath, [bin, 'design', 'A slow page', '--non-interactive', '--output', 'slow.html'], {

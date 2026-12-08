@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { normalizePlatform } from '@zest/core';
 import {
   WorkspaceBoundary,
   assertSafePathString,
@@ -15,6 +16,9 @@ import {
   zestLayout,
   MAX_INSTRUCTIONS_BYTES,
 } from '@zest/workspace';
+
+// Tests on the real file system use the host's path rules.
+const host = normalizePlatform(process.platform);
 
 let base: string;
 let root: string;
@@ -79,7 +83,7 @@ describe('assertSafePathString', () => {
 
 describe('WorkspaceBoundary', () => {
   it('resolves relative, absolute, .. and ~ paths', async () => {
-    const ws = await WorkspaceBoundary.open(root, { platform: 'linux', homedir: outside });
+    const ws = await WorkspaceBoundary.open(root, { platform: host, homedir: outside });
     expect(await ws.resolve('src/a.ts')).toMatchObject({ inside: true, relative: 'src/a.ts', exists: false });
     expect(await ws.resolve('.')).toMatchObject({ inside: true, relative: '.' });
     expect(await ws.resolve(path.join(root, 'src'))).toMatchObject({ inside: true, relative: 'src', exists: true });
@@ -93,7 +97,7 @@ describe('WorkspaceBoundary', () => {
     await symlink(outside, path.join(root, 'link-dir'), 'dir');
     await symlink(path.join(outside, 'key.txt'), path.join(root, 'link-file'));
     await symlink(path.join(outside, 'not-yet.txt'), path.join(root, 'dangling'));
-    const ws = await WorkspaceBoundary.open(root, { platform: 'linux', homedir: base });
+    const ws = await WorkspaceBoundary.open(root, { platform: host, homedir: base });
 
     expect(await ws.resolve('link-dir/key.txt')).toMatchObject({ inside: false, symlinkEscape: true });
     expect(await ws.resolve('link-dir/new/file.txt')).toMatchObject({ inside: false, symlinkEscape: true, exists: false });
@@ -107,10 +111,10 @@ describe('WorkspaceBoundary', () => {
   });
 
   it('opens through a symlinked root and reports a missing root', async () => {
-    await expect(WorkspaceBoundary.open(path.join(base, 'missing'), { platform: 'linux', homedir: base })).rejects.toMatchObject({ code: 'not_found' });
+    await expect(WorkspaceBoundary.open(path.join(base, 'missing'), { platform: host, homedir: base })).rejects.toMatchObject({ code: 'not_found' });
     if (!(await canSymlink())) return;
     await symlink(root, path.join(base, 'alias'), 'dir');
-    const ws = await WorkspaceBoundary.open(path.join(base, 'alias'), { platform: 'linux', homedir: base });
+    const ws = await WorkspaceBoundary.open(path.join(base, 'alias'), { platform: host, homedir: base });
     expect(ws.root).toBe(root);
   });
 });

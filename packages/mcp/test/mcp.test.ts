@@ -245,7 +245,8 @@ describe('MCP client over stdio (fixture server process)', () => {
         off: { command: process.execPath, args: [FIXTURE], enabled: false },
         ok: { command: process.execPath, args: [FIXTURE] },
       },
-      clientOptions({ connectTimeoutMs: 1500 }),
+      // Long enough for Node to start and exit on a slow CI machine; only the silent server waits it out.
+      clientOptions({ connectTimeoutMs: 6000 }),
     );
     try {
       const statuses = Object.fromEntries((await hub.connect()).map((s) => [s.name, s]));
