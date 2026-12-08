@@ -72,15 +72,18 @@ beforeAll(async () => {
   await mkdir(path.join(project, '.git'), { recursive: true });
   fixture = await startJuiceFixture({ pendingPolls: 0, processingPolls: 1 });
   const keep = ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL', 'ComSpec', 'APPDATA', 'LOCALAPPDATA', 'PROGRAMFILES', 'ProgramFiles(x86)', 'SHELL'];
-  // Chrome on Windows needs more of the system environment than this to start.
-  if (process.platform === 'win32') {
-    keep.push('windir', 'SystemDrive', 'ProgramData', 'ProgramW6432', 'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432', 'ALLUSERSPROFILE', 'PUBLIC', 'COMPUTERNAME', 'USERNAME', 'USERDOMAIN', 'OS', 'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS');
-  }
   env = Object.fromEntries(keep.filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
+  // Chrome on Windows needs much of the system environment to start, so there
+  // the CLI gets all of it but credentials and Zest's own settings.
+  if (process.platform === 'win32') {
+    const secret = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ZEST_|^ANTHROPIC_|^OPENAI_|^GEMINI_|^GOOGLE_|^JUICE_/i;
+    for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !secret.test(k)) env[k] = v;
+  }
   await mkdir(path.join(base, 'home'), { recursive: true });
   Object.assign(env, {
     HOME: path.join(base, 'home'),
-    USERPROFILE: path.join(base, 'home'),
+    // Windows keeps the real profile: Chrome's renderer tests start with it.
+    ...(process.platform === 'win32' ? {} : { USERPROFILE: path.join(base, 'home') }),
     ZEST_HOME: path.join(base, 'zest-home'),
     ZEST_CREDENTIAL_STORE: 'none',
     NO_COLOR: '1',
