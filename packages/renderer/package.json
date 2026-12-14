@@ -15,6 +15,6 @@
   "files": ["dist"],
   "dependencies": {
     "@zest/core": "workspace:*",
-    "playwright-core": "^1.65.2"
+    "playwright-core": "^1.66.0"
   }
 }
