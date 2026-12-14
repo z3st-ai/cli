@@ -16,7 +16,7 @@
     "dist"
   ],
   "dependencies": {
-    "@babel/parser": "^8.1.5",
+    "@babel/parser": "^8.1.7",
     "@zest/core": "workspace:*",
     "@zest/permissions": "workspace:*",
     "@zest/providers": "workspace:*",
